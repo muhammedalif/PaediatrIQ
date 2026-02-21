@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0d3b2e"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="PediatrIQ"/>
+  <meta name="description" content="Paediatric Anaesthetic Dose Calculator"/>
+  <title>PediatrIQ — Paediatric Anaesthetic Calculator</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --forest:   #0d3b2e;
+      --dark:     #0a2e23;
+      --green:    #1a5c42;
+      --teal:     #00c49a;
+      --bright:   #00ffcc;
+      --mint:     #b2f5e8;
+      --amber:    #ffb347;
+      --red:      #ff6b6b;
+      --blue:     #4fc3f7;
+      --purple:   #ce93d8;
+      --surface:  #112e22;
+      --card:     #163828;
+      --border:   rgba(0,196,154,0.18);
+      --text:     #e8f8f3;
+      --muted:    #7abfa3;
+      --font-ui:  'Nunito', sans-serif;
+      --font-num: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--forest);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 5%, rgba(0,196,154,0.09) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 70% at 85% 90%, rgba(26,92,66,0.5) 0%, transparent 70%);
+    }
+
+    /* ── HEADER ── */
+    .header {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(13,59,46,0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 18px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .header-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--teal), var(--green));
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; flex-shrink: 0;
+      box-shadow: 0 0 20px rgba(0,196,154,0.4);
+    }
+    .header-text h1 { font-size: 20px; font-weight: 900; letter-spacing: -0.5px; }
+    .header-text h1 span { color: var(--teal); }
+    .header-text p  { font-size: 10px; color: var(--muted); margin-top: 1px; letter-spacing: 0.3px; }
+    .header-badge {
+      margin-left: auto; font-size: 10px; font-weight: 700;
+      background: rgba(0,196,154,0.12); border: 1px solid rgba(0,196,154,0.3);
+      color: var(--teal); padding: 4px 10px; border-radius: 20px; white-space: nowrap;
+    }
+
+    /* ── NAV ── */
+    .nav {
+      display: flex; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 67px; z-index: 99;
+    }
+    .nav-tab {
+      flex: 1; padding: 12px 6px; text-align: center;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      cursor: pointer; border-bottom: 3px solid transparent;
+      transition: all 0.2s; letter-spacing: 0.3px; user-select: none;
+    }
+    .nav-tab.active { color: var(--teal); border-bottom-color: var(--teal); }
+    .nav-tab span { display: block; font-size: 19px; margin-bottom: 2px; }
+
+    /* ── PAGES ── */
+    .page { display: none; padding: 14px; position: relative; z-index: 1; padding-bottom: 30px; }
+    .page.active { display: block; animation: fadeUp 0.25s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── CARDS ── */
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--teal); margin-bottom: 14px;
+    }
+
+    /* ── INPUTS ── */
+    label {
+      display: block; font-size: 11px; font-weight: 700;
+      color: var(--muted); margin-bottom: 6px; letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+    input[type="number"], input[type="text"] {
+      width: 100%; background: rgba(255,255,255,0.05);
+      border: 1.5px solid var(--border); border-radius: 10px;
+      color: var(--text); font-family: var(--font-num);
+      font-size: 22px; font-weight: 700; padding: 12px 14px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none; -webkit-appearance: none; text-align: center;
+    }
+    input:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 3px rgba(0,196,154,0.15);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { margin-bottom: 0; }
+
+    /* ── WEIGHT HINT ── */
+    .weight-hint {
+      text-align: center; font-size: 12px; color: var(--muted);
+      margin-top: 6px; font-style: italic;
+    }
+    .weight-hint span { color: var(--teal); font-weight: 700; font-style: normal; }
+
+    /* ── AIRWAY BANNER ── */
+    .airway-banner {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .airway-chip {
+      background: linear-gradient(135deg, rgba(0,196,154,0.12), rgba(0,196,154,0.06));
+      border: 1.5px solid rgba(0,196,154,0.3);
+      border-radius: 14px; padding: 12px 10px; text-align: center;
+    }
+    .airway-chip .ac-label { font-size: 9px; font-weight: 800; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+    .airway-chip .ac-val   { font-family: var(--font-num); font-size: 22px; font-weight: 700; color: var(--teal); line-height: 1; }
+    .airway-chip .ac-unit  { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* ── DOSE TABLE ── */
+    .dose-section-title {
+      font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
+      text-transform: uppercase; color: var(--muted);
+      margin: 16px 0 8px; display: flex; align-items: center; gap: 8px;
+    }
+    .dose-section-title::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .dose-row {
+      display: flex; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px 14px;
+      margin-bottom: 8px; gap: 12px;
+      transition: border-color 0.2s;
+    }
+    .dose-row:active { border-color: var(--teal); }
+
+    .dose-icon { font-size: 22px; flex-shrink: 0; width: 32px; text-align: center; }
+    .dose-info { flex: 1; min-width: 0; }
+    .dose-name { font-size: 14px; font-weight: 800; }
+    .dose-sub  { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .dose-result {
+      text-align: right; flex-shrink: 0;
+    }
+    .dose-amount {
+      font-family: var(--font-num); font-size: 20px; font-weight: 700;
+      color: var(--teal);
+    }
+    .dose-unit { font-size: 10px; color: var(--muted); font-weight: 700; }
+
+    /* category colors */
+    .cat-induction .dose-amount { color: #4fc3f7; }
+    .cat-induction { border-left: 3px solid #4fc3f7; }
+    .cat-premedication { border-left: 3px solid var(--purple); }
+    .cat-premedication .dose-amount { color: var(--purple); }
+    .cat-analgesic { border-left: 3px solid var(--amber); }
+    .cat-analgesic .dose-amount { color: var(--amber); }
+    .cat-relaxant { border-left: 3px solid #ff8a65; }
+    .cat-relaxant .dose-amount { color: #ff8a65; }
+    .cat-reversal { border-left: 3px solid #a5d6a7; }
+    .cat-reversal .dose-amount { color: #a5d6a7; }
+    .cat-antiemetic { border-left: 3px solid #f48fb1; }
+    .cat-antiemetic .dose-amount { color: #f48fb1; }
+
+    /* ── ABOUT ── */
+    .about-hero { text-align: center; padding: 28px 16px 16px; }
+    .about-hero .big-icon { font-size: 60px; margin-bottom: 10px; filter: drop-shadow(0 0 20px rgba(0,196,154,0.5)); }
+    .about-hero h2 { font-size: 30px; font-weight: 900; }
+    .about-hero h2 span { color: var(--teal); }
+    .about-hero .tagline { color: var(--muted); font-size: 13px; margin-top: 5px; }
+
+    .creator-card {
+      background: linear-gradient(135deg, rgba(0,196,154,0.1), rgba(0,196,154,0.03));
+      border: 1.5px solid rgba(0,196,154,0.35);
+      border-radius: 16px; padding: 20px; margin-bottom: 12px; text-align: center;
+    }
+    .creator-label { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+    .creator-name  { font-size: 22px; font-weight: 900; color: var(--teal); }
+    .creator-sub   { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .drug-pill {
+      display: inline-block;
+      background: rgba(0,196,154,0.1); border: 1px solid rgba(0,196,154,0.25);
+      color: var(--teal); border-radius: 20px;
+      padding: 5px 12px; font-size: 12px; font-weight: 700; margin: 3px;
+    }
+
+    .formula-box {
+      background: rgba(0,0,0,0.2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; margin-top: 8px;
+      font-family: var(--font-num); font-size: 12px; color: var(--mint);
+      line-height: 2;
+    }
+
+    .disclaimer {
+      background: rgba(255,107,107,0.08); border: 1px solid rgba(255,107,107,0.2);
+      border-radius: 12px; padding: 14px 16px; font-size: 12px;
+      color: #ff9999; line-height: 1.7; margin-bottom: 12px;
+    }
+    .disclaimer strong { display: block; margin-bottom: 4px; font-size: 13px; }
+
+    .install-steps { font-size: 13px; color: var(--muted); line-height: 2; }
+    .install-steps b { color: var(--text); }
+
+    /* ── PRINT BUTTON ── */
+    .print-btn {
+      width: 100%; padding: 15px;
+      background: linear-gradient(135deg, var(--teal), #00a07d);
+      border: none; border-radius: 12px; color: white;
+      font-family: var(--font-ui); font-size: 15px; font-weight: 800;
+      cursor: pointer; letter-spacing: 0.5px;
+      box-shadow: 0 4px 20px rgba(0,196,154,0.3);
+      transition: transform 0.15s, box-shadow 0.15s;
+      margin-bottom: 12px;
+    }
+    .print-btn:active { transform: scale(0.98); box-shadow: 0 2px 10px rgba(0,196,154,0.2); }
+
+    /* ── PRINT STYLES ── */
+    @media print {
+      body { background: white; color: black; }
+      .header, .nav, .print-btn, .page:not(#calc) { display: none !important; }
+      #calc { display: block !important; padding: 0; }
+      .card, .dose-row { border: 1px solid #ccc; background: white; }
+      .dose-amount { color: black !important; }
+      .airway-chip { border: 1px solid #ccc; background: #f9f9f9; }
+      .ac-val { color: black !important; }
+      body::before { display: none; }
+    }
+
+    /* ── FOOTER ── */
+    .footer { text-align: center; padding: 16px; font-size: 11px; color: var(--muted); }
+
+    /* ── PULSE ANIMATION ── */
+    @keyframes teal-pulse {
+      0%,100% { text-shadow: 0 0 10px rgba(0,196,154,0.4); }
+      50%      { text-shadow: 0 0 25px rgba(0,196,154,0.8); }
+    }
+    .ac-val { animation: teal-pulse 3s ease-in-out infinite; }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-icon">🧒</div>
+  <div class="header-text">
+    <h1>Pediatr<span>IQ</span></h1>
+    <p>Paediatric Anaesthetic Dose Calculator</p>
+  </div>
+  <div class="header-badge">v1.0</div>
+</header>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-tab active" onclick="showPage('calc',this)"><span>⚡</span>Calculator</div>
+  <div class="nav-tab" onclick="showPage('ref',this)"><span>📋</span>Reference</div>
+  <div class="nav-tab" onclick="showPage('about',this)"><span>ℹ️</span>About</div>
+</nav>
+
+<!-- ══════════════ CALCULATOR PAGE ══════════════ -->
+<div class="page active" id="calc">
+
+  <!-- Input Card -->
+  <div class="card">
+    <div class="card-title">Patient Details</div>
+    <div class="row-2">
+      <div class="field">
+        <label>Age (years)</label>
+        <input type="number" id="age" value="6" min="0" max="18" step="0.5" oninput="calculate()"/>
+      </div>
+      <div class="field">
+        <label>Weight (kg)</label>
+        <input type="number" id="weight" value="30" min="1" max="100" step="0.5" oninput="calculate()"/>
+      </div>
+    </div>
+    <div class="weight-hint" id="weightHint">Estimated weight: <span id="estWeight">—</span> kg</div>
+  </div>
+
+  <!-- Airway Parameters -->
+  <div class="airway-banner">
+    <div class="airway-chip">
+      <div class="ac-label">Tube Size</div>
+      <div class="ac-val" id="tubeSize">—</div>
+      <div class="ac-unit">mm (ID)</div>
+    </div>
+    <div class="airway-chip">
+      <div class="ac-label">Tube Length</div>
+      <div class="ac-val" id="tubeLength">—</div>
+      <div class="ac-unit">cm (oral)</div>
+    </div>
+    <div class="airway-chip">
+      <div class="ac-label">Tidal Vol.</div>
+      <div class="ac-val" id="tidalVol">—</div>
+      <div class="ac-unit">ml (8ml/kg)</div>
+    </div>
+  </div>
+
+  <!-- Drug Doses -->
+  <div id="doseList"></div>
+
+  <!-- Print Button -->
+  <button class="print-btn" onclick="window.print()">🖨️ Print / Save as PDF</button>
+
+</div>
+
+<!-- ══════════════ REFERENCE PAGE ══════════════ -->
+<div class="page" id="ref">
+  <div class="card">
+    <div class="card-title">Quick Reference — All Weights</div>
+    <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">Pre-calculated doses for common weights. Scroll horizontally ↔</p>
+    <div id="refContent" style="overflow-x:auto;"></div>
+  </div>
+</div>
+
+<!-- ══════════════ ABOUT PAGE ══════════════ -->
+<div class="page" id="about">
+
+  <div class="about-hero">
+    <div class="big-icon">🧒</div>
+    <h2>Pediatr<span>IQ</span></h2>
+    <p class="tagline">Paediatric Anaesthetic Dose Calculator</p>
+  </div>
+
+  <div class="creator-card">
+    <div class="creator-label">✨ Created by</div>
+    <div class="creator-name">Dr. Muhammed Alif M.M.</div>
+    <div class="creator-sub">Paediatric Anaesthesia · PediatrIQ v1.0</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Drugs Included</div>
+    <div>
+      <span class="drug-pill">Midazolam</span>
+      <span class="drug-pill">Ondansetron</span>
+      <span class="drug-pill">Ketamine</span>
+      <span class="drug-pill">Glycopyrrolate</span>
+      <span class="drug-pill">Atropine</span>
+      <span class="drug-pill">Fentanyl</span>
+      <span class="drug-pill">Lignocaine</span>
+      <span class="drug-pill">Propofol</span>
+      <span class="drug-pill">Atracurium</span>
+      <span class="drug-pill">Cis-Atracurium</span>
+      <span class="drug-pill">Neostigmine</span>
+      <span class="drug-pill">Paracetamol</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Airway Formulas</div>
+    <div class="formula-box">
+      Tube Size (ID mm) = (Age ÷ 4) + 4.5<br/>
+      Tube Length (cm)  = (Age ÷ 2) + 12<br/>
+      Tidal Volume (ml) = Weight × 8
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Install on Phone</div>
+    <div class="install-steps">
+      <b>Android (Chrome):</b><br/>
+      Open → tap ⋮ → <em>"Add to Home screen"</em><br/><br/>
+      <b>iPhone (Safari):</b><br/>
+      Open → tap Share 📤 → <em>"Add to Home Screen"</em>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    <strong>⚠️ Clinical Disclaimer</strong>
+    PediatrIQ is a clinical decision <em>support</em> tool only.
+    Always verify doses against your institution's paediatric drug protocols,
+    current formularies, and clinical guidelines. Not a substitute for
+    clinical judgment. Check for allergies and contraindications before use.
+  </div>
+
+  <div class="footer">Built with ❤️ for Paediatric Anaesthesia · PediatrIQ v1.0<br/>
+  Created by Dr. Muhammed Alif M.M.</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  DRUG DATABASE
+// ══════════════════════════════════════════
+const DRUGS = [
+  // PREMEDICATION
+  { name: "Midazolam",        dosePerKg: 0.05,  unit: "mg",  category: "premedication", icon: "💊", note: "0.05 mg/kg IV",       maxDose: 5    },
+  { name: "Glycopyrrolate",   dosePerKg: 0.005, unit: "mg",  category: "premedication", icon: "💊", note: "0.005 mg/kg IV",      maxDose: 0.2  },
+  { name: "Atropine",         dosePerKg: 0.01,  unit: "mg",  category: "premedication", icon: "💊", note: "0.01 mg/kg IV",       maxDose: 0.6  },
+
+  // INDUCTION
+  { name: "Propofol",         dosePerKg: 2.5,   unit: "mg",  category: "induction",     icon: "💉", note: "2.5 mg/kg IV",        maxDose: 200  },
+  { name: "Ketamine",         dosePerKg: 0.5,   unit: "mg",  category: "induction",     icon: "💉", note: "0.5 mg/kg IV (sub-anaesthetic)",  maxDose: 50   },
+
+  // ANALGESIC
+  { name: "Fentanyl",         dosePerKg: 2,     unit: "mcg", category: "analgesic",     icon: "🩹", note: "2 mcg/kg IV",         maxDose: 200  },
+  { name: "Lignocaine (Xylo)",dosePerKg: 1.5,   unit: "mg",  category: "analgesic",     icon: "🩹", note: "1.5 mg/kg IV",        maxDose: 100  },
+  { name: "Paracetamol",      dosePerKg: 15,    unit: "mg",  category: "analgesic",     icon: "🩹", note: "15 mg/kg IV",         maxDose: 1000 },
+
+  // MUSCLE RELAXANTS
+  { name: "Atracurium",       dosePerKg: 0.5,   unit: "mg",  category: "relaxant",      icon: "💪", note: "0.5 mg/kg IV",        maxDose: 50   },
+  { name: "Cis-Atracurium",   dosePerKg: 0.1,   unit: "mg",  category: "relaxant",      icon: "💪", note: "0.1 mg/kg IV",        maxDose: 10   },
+
+  // REVERSAL
+  { name: "Neostigmine",      dosePerKg: 0.05,  unit: "mg",  category: "reversal",      icon: "🔄", note: "0.05 mg/kg IV",       maxDose: 2.5  },
+  { name: "Glycopyrrolate",   dosePerKg: 0.01,  unit: "mg",  category: "reversal",      icon: "🔄", note: "0.01 mg/kg (with neostigmine)", maxDose: 0.4  },
+  { name: "Atropine",         dosePerKg: 0.02,  unit: "mg",  category: "reversal",      icon: "🔄", note: "0.02 mg/kg (with neostigmine)", maxDose: 1.0  },
+
+  // ANTIEMETIC
+  { name: "Ondansetron",      dosePerKg: 0.1,   unit: "mg",  category: "antiemetic",    icon: "🌿", note: "0.1 mg/kg IV",        maxDose: 4    },
+];
+
+const SECTIONS = [
+  { key: "premedication", label: "Premedication"     },
+  { key: "induction",     label: "Induction Agents"  },
+  { key: "analgesic",     label: "Analgesia"         },
+  { key: "relaxant",      label: "Muscle Relaxants"  },
+  { key: "reversal",      label: "Reversal"          },
+  { key: "antiemetic",    label: "Antiemetics"       },
+];
+
+// ── WEIGHT ESTIMATION (APLS formula) ──
+function estimateWeight(age) {
+  if (age < 1)  return ((age * 12 + 9) / 2).toFixed(1);  // infants
+  if (age <= 5) return (2 * age + 8).toFixed(1);
+  if (age <= 12)return (3 * age + 7).toFixed(1);
+  return (age * 2 + 10).toFixed(1); // adolescent approximation
+}
+
+// ══════════════════════════════════════════
+//  CALCULATE
+// ══════════════════════════════════════════
+function calculate() {
+  const age    = parseFloat(document.getElementById('age').value)    || 0;
+  const weight = parseFloat(document.getElementById('weight').value) || 0;
+
+  // Estimated weight hint
+  const est = estimateWeight(age);
+  document.getElementById('estWeight').textContent = est;
+  document.getElementById('weightHint').style.display = weight > 0 ? 'block' : 'none';
+
+  if (weight <= 0) return;
+
+  // Airway
+  const tubeSize   = (age / 4 + 4.5).toFixed(1);
+  const tubeLength = (age / 2 + 12).toFixed(1);
+  const tidalVol   = Math.round(weight * 8);
+  document.getElementById('tubeSize').textContent   = tubeSize;
+  document.getElementById('tubeLength').textContent = tubeLength;
+  document.getElementById('tidalVol').textContent   = tidalVol;
+
+  // Dose list
+  const container = document.getElementById('doseList');
+  container.innerHTML = '';
+
+  SECTIONS.forEach(sec => {
+    const drugs = DRUGS.filter(d => d.category === sec.key);
+    if (!drugs.length) return;
+
+    const secTitle = document.createElement('div');
+    secTitle.className = 'dose-section-title';
+    secTitle.textContent = sec.label;
+    container.appendChild(secTitle);
+
+    drugs.forEach(drug => {
+      let raw  = drug.dosePerKg * weight;
+      let dose = Math.min(raw, drug.maxDose);
+      let capped = raw > drug.maxDose;
+
+      const row = document.createElement('div');
+      row.className = `dose-row cat-${drug.category}`;
+      row.innerHTML = `
+        <div class="dose-icon">${drug.icon}</div>
+        <div class="dose-info">
+          <div class="dose-name">${drug.name}</div>
+          <div class="dose-sub">${drug.note}${capped ? ' <span style="color:var(--amber)">⚠ Max dose</span>' : ''}</div>
+        </div>
+        <div class="dose-result">
+          <div class="dose-amount">${formatDose(dose, drug.unit)}</div>
+          <div class="dose-unit">${drug.unit}</div>
+        </div>`;
+      container.appendChild(row);
+    });
+  });
+}
+
+function formatDose(val, unit) {
+  if (unit === 'mcg') return val < 10 ? val.toFixed(1) : Math.round(val);
+  if (val < 1)  return val.toFixed(3).replace(/\.?0+$/, '');
+  if (val < 10) return val.toFixed(2).replace(/\.?0+$/, '');
+  return val.toFixed(1).replace(/\.?0+$/, '');
+}
+
+// ══════════════════════════════════════════
+//  REFERENCE TABLE
+// ══════════════════════════════════════════
+const REF_WEIGHTS = [5, 8, 10, 12, 15, 18, 20, 25, 30, 35, 40, 50];
+
+function buildRefTable() {
+  const container = document.getElementById('refContent');
+  if (container.hasChildNodes()) return;
+
+  const tbl = document.createElement('table');
+  tbl.style.cssText = 'border-collapse:collapse; min-width:700px; font-size:11px; width:100%;';
+
+  // Header
+  let thead = `<thead><tr>
+    <th style="background:rgba(0,196,154,0.2);color:var(--teal);padding:8px 10px;text-align:left;border-radius:6px 0 0 0;position:sticky;left:0;z-index:2;">Drug</th>
+    <th style="background:rgba(0,196,154,0.2);color:var(--teal);padding:8px 6px;font-size:9px;">Unit</th>`;
+  REF_WEIGHTS.forEach(w => {
+    thead += `<th style="background:rgba(0,196,154,0.2);color:var(--teal);padding:8px 6px;text-align:center;">${w}kg</th>`;
+  });
+  thead += `</tr></thead>`;
+  tbl.innerHTML = thead;
+
+  const tbody = document.createElement('tbody');
+  let lastCat = '';
+  DRUGS.forEach((drug, i) => {
+    if (drug.category !== lastCat) {
+      lastCat = drug.category;
+      const sep = document.createElement('tr');
+      sep.innerHTML = `<td colspan="${REF_WEIGHTS.length + 2}" style="background:rgba(0,196,154,0.08);color:var(--teal);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;">${SECTIONS.find(s=>s.key===drug.category)?.label}</td>`;
+      tbody.appendChild(sep);
+    }
+    const tr = document.createElement('tr');
+    const bg = i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent';
+    let row = `<td style="background:${bg};padding:7px 10px;font-weight:700;color:var(--text);position:sticky;left:0;z-index:1;">${drug.name}</td>
+               <td style="background:${bg};padding:7px 6px;color:var(--muted);text-align:center;">${drug.unit}</td>`;
+    REF_WEIGHTS.forEach(wt => {
+      let raw  = drug.dosePerKg * wt;
+      let dose = Math.min(raw, drug.maxDose);
+      let capped = raw > drug.maxDose;
+      row += `<td style="background:${bg};padding:7px 6px;text-align:center;color:${capped?'var(--amber)':'var(--teal)'};font-family:var(--font-num);font-weight:700;">${formatDose(dose, drug.unit)}</td>`;
+    });
+    tr.innerHTML = row;
+    tbody.appendChild(tr);
+  });
+
+  // Airway section
+  const airwayHeader = document.createElement('tr');
+  airwayHeader.innerHTML = `<td colspan="${REF_WEIGHTS.length + 2}" style="background:rgba(0,196,154,0.08);color:var(--teal);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase;padding:6px 10px;">Airway Parameters</td>`;
+  tbody.appendChild(airwayHeader);
+
+  const airwayRows = [
+    { name: 'Tube Size (mm)', fn: (wt,age) => '—', ageArr: [1,2,3,4,5,6,7,8,10,12,14,16] },
+    { name: 'Tube Length (cm)', fn: (wt,age) => '—', ageArr: [1,2,3,4,5,6,7,8,10,12,14,16] },
+    { name: 'Tidal Vol. (ml)', fn: (wt) => Math.round(wt*8) },
+  ];
+
+  // Airway by age (approximate ages for ref weights)
+  const approxAges = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16];
+
+  ['Tube Size (mm)', 'Tube Length (cm)', 'Tidal Vol. (ml)'].forEach((label, idx) => {
+    const tr = document.createElement('tr');
+    let row = `<td style="padding:7px 10px;font-weight:700;color:var(--text);position:sticky;left:0;background:var(--card);">${label}</td>
+               <td style="padding:7px 6px;color:var(--muted);text-align:center;">—</td>`;
+    REF_WEIGHTS.forEach((wt, i) => {
+      const age = approxAges[i];
+      let val;
+      if (idx === 0) val = (age/4+4.5).toFixed(1);
+      else if (idx === 1) val = (age/2+12).toFixed(1);
+      else val = Math.round(wt*8);
+      row += `<td style="padding:7px 6px;text-align:center;color:var(--mint);font-family:var(--font-num);font-weight:700;">${val}</td>`;
+    });
+    tr.innerHTML = row;
+    tbody.appendChild(tr);
+  });
+
+  // Age hint row
+  const ageHint = document.createElement('tr');
+  let ageRow = `<td style="padding:5px 10px;font-size:9px;color:var(--muted);font-style:italic;position:sticky;left:0;background:var(--card);">Approx. age →</td><td></td>`;
+  approxAges.forEach(a => {
+    ageRow += `<td style="padding:5px 6px;text-align:center;font-size:9px;color:var(--muted);">${a}yr</td>`;
+  });
+  ageHint.innerHTML = ageRow;
+  tbody.appendChild(ageHint);
+
+  tbl.appendChild(tbody);
+  container.appendChild(tbl);
+}
+
+// ══════════════════════════════════════════
+//  NAV
+// ══════════════════════════════════════════
+function showPage(id, tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  tab.classList.add('active');
+  if (id === 'ref') buildRefTable();
+}
+
+// ══════════════════════════════════════════
+//  BOOT
+// ══════════════════════════════════════════
+calculate();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+}
+</script>
+</body>
+</html>
